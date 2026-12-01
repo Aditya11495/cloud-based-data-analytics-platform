@@ -14,58 +14,73 @@ Handles:
 import os
 import mimetypes
 from pathlib import Path
+
+import streamlit as st
 from dotenv import load_dotenv
 from supabase import create_client, Client
 
 
-# ------------------------------------------
-# 1. Load Environment Variables
-# ------------------------------------------
+# ==========================================
+# 1. LOAD ENVIRONMENT VARIABLES
+# ==========================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
 ENV_FILE = PROJECT_ROOT / ".env"
 
+# Load local environment variables
 load_dotenv(dotenv_path=ENV_FILE)
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-BUCKET_NAME = os.getenv("SUPABASE_BUCKET", "datasets")
+def get_setting(name, default=None):
+    """
+    Read configuration from Streamlit Secrets first.
+    If unavailable, fall back to local .env variables.
+    """
+
+    try:
+        value = st.secrets.get(name)
+
+        if value is not None and str(value).strip():
+            return value
+
+    except Exception:
+        pass
+
+    return os.getenv(name, default)
 
 
-# ------------------------------------------
-# 2. Validate Configuration
-# ------------------------------------------
+SUPABASE_URL = get_setting("SUPABASE_URL")
+SUPABASE_KEY = get_setting("SUPABASE_KEY")
+BUCKET_NAME = get_setting("SUPABASE_BUCKET", "datasets")
+
+
+# ==========================================
+# 2. VALIDATE CONFIGURATION
+# ==========================================
 
 def validate_supabase_config():
 
     if not SUPABASE_URL:
         raise ValueError(
             "SUPABASE_URL is missing. "
-            "Check your .env file."
+            "Configure it in Streamlit Secrets or your .env file."
         )
 
     if not SUPABASE_KEY:
         raise ValueError(
             "SUPABASE_KEY is missing. "
-            "Check your .env file."
+            "Configure it in Streamlit Secrets or your .env file."
         )
 
     if not SUPABASE_URL.startswith("https://"):
-        raise ValueError(
-            "Invalid Supabase URL."
-        )
+        raise ValueError("Invalid Supabase URL.")
 
 
-# ------------------------------------------
-# 3. Create Supabase Client
-# ------------------------------------------
+# ==========================================
+# 3. CREATE SUPABASE CLIENT
+# ==========================================
 
 def get_supabase_client() -> Client:
-    """
-    Create and return a Supabase client.
-    """
 
     validate_supabase_config()
 
@@ -85,9 +100,9 @@ def get_supabase_client() -> Client:
         ) from e
 
 
-# ------------------------------------------
-# 4. Get Storage Bucket
-# ------------------------------------------
+# ==========================================
+# 4. GET STORAGE BUCKET
+# ==========================================
 
 def get_storage_bucket():
 
@@ -96,18 +111,11 @@ def get_storage_bucket():
     return supabase.storage.from_(BUCKET_NAME)
 
 
-# ------------------------------------------
-# 5. Upload Dataset
-# ------------------------------------------
+# ==========================================
+# 5. UPLOAD DATASET
+# ==========================================
 
 def upload_dataset(file_name, file_bytes):
-    """
-    Upload CSV or Excel dataset to Supabase Storage.
-
-    Parameters:
-        file_name: Original dataset filename
-        file_bytes: File content in bytes
-    """
 
     if not file_name:
         raise ValueError("Filename cannot be empty.")
@@ -146,14 +154,11 @@ def upload_dataset(file_name, file_bytes):
         ) from e
 
 
-# ------------------------------------------
-# 6. List Stored Datasets
-# ------------------------------------------
+# ==========================================
+# 6. LIST STORED DATASETS
+# ==========================================
 
 def list_datasets():
-    """
-    Return all files stored in the datasets bucket.
-    """
 
     try:
 
@@ -170,17 +175,11 @@ def list_datasets():
         ) from e
 
 
-# ------------------------------------------
-# 7. Download Dataset
-# ------------------------------------------
+# ==========================================
+# 7. DOWNLOAD DATASET
+# ==========================================
 
 def download_dataset(file_name):
-    """
-    Download a dataset from Supabase Storage.
-
-    Returns:
-        File content in bytes.
-    """
 
     if not file_name:
         raise ValueError("Filename cannot be empty.")
@@ -204,14 +203,11 @@ def download_dataset(file_name):
         ) from e
 
 
-# ------------------------------------------
-# 8. Delete Dataset
-# ------------------------------------------
+# ==========================================
+# 8. DELETE DATASET
+# ==========================================
 
 def delete_dataset(file_name):
-    """
-    Delete a dataset from Supabase Storage.
-    """
 
     if not file_name:
         raise ValueError("Filename cannot be empty.")
